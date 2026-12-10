@@ -1,0 +1,43 @@
++---------+
+                        |  START  |
+                        +----+----+
+                             |
+                             v
+                     +---------------+
+                     |   classify    |  (labels: order | policy | other)
+                     +-------+-------+
+                             |
+         +-------------------+-------------------+
+         | category == "order"                   | category == "policy"
+         v                                       v
+  +--------------+                       +---------------+
+  | lookup_order |                       | lookup_policy |
+  +------+-------+                       +-------+-------+
+         | (catches missing ID /                | (reads company_handbook.txt;
+         |  lookup error -> state)               |  fallback if missing)
+         +-------------------+-------------------+
+                             |
+                             v
+                     +---------------+
+                     |  draft_reply  |  (uses Gemini 3.5 Flash-Lite + retry feedback)
+                     +-------+-------+
+                             |
+                             v
+                     +---------------+
+                     | review_reply  |  (checks accuracy & tone -> pass | retry | escalate)
+                     +-------+-------+
+                             |
+             +---------------+---------------+
+             | decision == "retry"           | decision == "escalate"
+             | and retries < max_retries     | or retries >= max_retries
+             v                               v
+      (increment retries)              +---------------+
+             |                         |   escalate    |  (human handoff + logs)
+             +-----> draft_reply       +-------+-------+
+                                             |
+       +-------------------------------------+
+       | decision == "pass"
+       v
+  +---------+
+  |   END   |
+  +---------+
